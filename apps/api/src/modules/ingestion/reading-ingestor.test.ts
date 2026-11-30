@@ -50,7 +50,7 @@ describe('ReadingIngestor', () => {
     repository = {
       saveMany: vi.fn(async (batch: readonly Reading[]) => {
         saved.push([...batch]);
-        return batch.length;
+        return [...batch];
       }),
     };
   });
@@ -114,7 +114,7 @@ describe('ReadingIngestor', () => {
   });
 
   it('counts readings the repository skipped as duplicates', async () => {
-    repository.saveMany = vi.fn().mockResolvedValue(0);
+    repository.saveMany = vi.fn().mockResolvedValue([]);
     const ingestor = new ReadingIngestor(client, repository, silent);
     await ingestor.start();
 
@@ -128,7 +128,7 @@ describe('ReadingIngestor', () => {
     repository.saveMany = vi
       .fn()
       .mockRejectedValueOnce(new Error('database down'))
-      .mockResolvedValueOnce(1);
+      .mockResolvedValueOnce([reading]);
     const ingestor = new ReadingIngestor(client, repository, silent);
     await ingestor.start();
 
@@ -148,7 +148,7 @@ describe('ReadingIngestor', () => {
       maxActive = Math.max(maxActive, active);
       await new Promise((resolve) => setTimeout(resolve, 100));
       active--;
-      return batch.length;
+      return [...batch];
     });
     const ingestor = new ReadingIngestor(client, repository, silent, { batchSize: 1 });
     await ingestor.start();
@@ -161,6 +161,44 @@ describe('ReadingIngestor', () => {
 
     expect(repository.saveMany).toHaveBeenCalledTimes(2);
     expect(maxActive).toBe(1);
+  });
+
+  it('hands only the inserted readings to onStored', async () => {
+    const later = { ...reading, measuredAt: '2026-01-01T12:00:01.000Z' };
+    repository.saveMany = vi.fn().mockResolvedValue([later]);
+    const onStored = vi.fn().mockResolvedValue(undefined);
+    const ingestor = new ReadingIngestor(client, repository, silent, { onStored });
+    await ingestor.start();
+
+    client.emit('message', TOPIC, payload());
+    client.emit('message', TOPIC, payload(later));
+    await ingestor.flush();
+
+    expect(onStored).toHaveBeenCalledWith([later]);
+    expect(ingestor.stats).toMatchObject({ stored: 1, duplicates: 1 });
+  });
+
+  it('skips onStored when nothing new was inserted', async () => {
+    repository.saveMany = vi.fn().mockResolvedValue([]);
+    const onStored = vi.fn();
+    const ingestor = new ReadingIngestor(client, repository, silent, { onStored });
+    await ingestor.start();
+
+    client.emit('message', TOPIC, payload());
+    await ingestor.flush();
+
+    expect(onStored).not.toHaveBeenCalled();
+  });
+
+  it('keeps the readings stored when onStored fails', async () => {
+    const onStored = vi.fn().mockRejectedValue(new Error('alerts down'));
+    const ingestor = new ReadingIngestor(client, repository, silent, { onStored });
+    await ingestor.start();
+
+    client.emit('message', TOPIC, payload());
+    await ingestor.flush();
+
+    expect(ingestor.stats).toMatchObject({ stored: 1, failed: 0 });
   });
 
   it('stores what is left and stops listening on stop()', async () => {

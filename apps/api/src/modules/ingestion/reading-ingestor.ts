@@ -15,6 +15,8 @@ export interface MqttSubscriber {
 }
 
 export interface IngestorOptions {
+  /** Called with the readings of each batch that were actually inserted. */
+  onStored?: (readings: Reading[]) => Promise<void>;
   /** Flush as soon as this many readings are buffered. */
   batchSize?: number;
   /** Flush whatever is buffered at least this often. */
@@ -55,6 +57,7 @@ export class ReadingIngestor {
   private flushing: Promise<void> = Promise.resolve();
   private readonly batchSize: number;
   private readonly flushIntervalMs: number;
+  private readonly onStored: ((readings: Reading[]) => Promise<void>) | undefined;
   readonly stats: IngestorStats = { received: 0, stored: 0, duplicates: 0, rejected: 0, failed: 0 };
 
   constructor(
@@ -65,6 +68,7 @@ export class ReadingIngestor {
   ) {
     this.batchSize = options.batchSize ?? 100;
     this.flushIntervalMs = options.flushIntervalMs ?? 500;
+    this.onStored = options.onStored;
   }
 
   async start(): Promise<void> {
@@ -116,14 +120,22 @@ export class ReadingIngestor {
     if (this.buffer.length === 0) return;
     const batch = this.buffer;
     this.buffer = [];
+    let inserted: Reading[];
     try {
-      const inserted = await this.repository.saveMany(batch);
-      this.stats.stored += inserted;
-      this.stats.duplicates += batch.length - inserted;
-      this.log.debug({ inserted, batch: batch.length }, 'stored readings');
+      inserted = await this.repository.saveMany(batch);
     } catch (error) {
       this.stats.failed += batch.length;
       this.log.error({ err: error, batch: batch.length }, 'could not store readings');
+      return;
+    }
+    this.stats.stored += inserted.length;
+    this.stats.duplicates += batch.length - inserted.length;
+    this.log.debug({ inserted: inserted.length, batch: batch.length }, 'stored readings');
+    if (inserted.length === 0 || !this.onStored) return;
+    try {
+      await this.onStored(inserted);
+    } catch (error) {
+      this.log.error({ err: error }, 'post-processing of stored readings failed');
     }
   }
 }

@@ -18,3 +18,25 @@ export const ErrorRef = Type.Ref('ErrorResponse');
 
 /** One of the sensor kinds defined in `@iot/shared`. */
 export const SensorKind = Type.Enum(SENSOR_KINDS, { examples: ['temperature'] });
+
+export const DeviceId = Type.String({
+  pattern: '^[a-z0-9][a-z0-9-]{0,62}$',
+  examples: ['greenhouse-01'],
+});
+
+export const DateTime = Type.String({
+  format: 'date-time',
+  examples: ['2026-01-01T12:00:00.000Z'],
+});
+
+export const Reading = Type.Object(
+  {
+    deviceId: DeviceId,
+    kind: SensorKind,
+    value: Type.Number({ examples: [24.3] }),
+    measuredAt: DateTime,
+  },
+  { $id: 'Reading' },
+);
+
+export const ReadingRef = Type.Ref('Reading');

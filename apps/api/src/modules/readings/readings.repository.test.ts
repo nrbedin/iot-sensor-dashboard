@@ -40,7 +40,7 @@ describe('PrismaReadingRepository.saveMany', () => {
       reading({ kind: 'door', value: 1 }),
     ]);
 
-    expect(inserted).toBe(3);
+    expect(inserted).toHaveLength(3);
     const rows = await prisma.reading.findMany({ orderBy: { id: 'asc' } });
     expect(rows.map((r) => [r.kind, r.value])).toEqual([
       ['temperature', 24.5],
@@ -73,7 +73,7 @@ describe('PrismaReadingRepository.saveMany', () => {
   });
 
   it('does nothing for an empty batch', async () => {
-    expect(await repository.saveMany([])).toBe(0);
+    expect(await repository.saveMany([])).toEqual([]);
     expect(await prisma.device.count()).toBe(0);
   });
 
@@ -81,7 +81,7 @@ describe('PrismaReadingRepository.saveMany', () => {
     await repository.saveMany([reading()]);
     const inserted = await repository.saveMany([reading(), reading({ value: 99 })]);
 
-    expect(inserted).toBe(0);
+    expect(inserted).toEqual([]);
     const rows = await prisma.reading.findMany();
     expect(rows).toHaveLength(1);
     expect(rows[0]?.value).toBe(24.5);
@@ -107,6 +107,74 @@ describe('PrismaReadingRepository.saveMany', () => {
     expect(devices.map((d) => [d.id, d.lastSeenAt.toISOString()])).toEqual([
       ['greenhouse-01', '2026-01-01T12:03:00.000Z'],
       ['server-room-01', '2026-01-01T11:00:00.000Z'],
+    ]);
+  });
+});
+
+describe('PrismaReadingRepository queries', () => {
+  const at = (minute: number, second = 0) =>
+    `2026-01-01T12:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}.000Z`;
+
+  beforeEach(async () => {
+    await repository.saveMany([
+      reading({ measuredAt: at(0), value: 20 }),
+      reading({ measuredAt: at(0, 30), value: 22 }),
+      reading({ measuredAt: at(1), value: 30 }),
+      reading({ measuredAt: at(2), value: 25 }),
+      reading({ kind: 'humidity', measuredAt: at(2), value: 70 }),
+      reading({ deviceId: 'server-room-01', measuredAt: at(1), value: 21 }),
+    ]);
+  });
+
+  it('lists the newest readings oldest first', async () => {
+    const rows = await repository.list({ deviceId: 'greenhouse-01', kind: 'temperature' }, 2);
+    expect(rows.map((r) => r.measuredAt)).toEqual([at(1), at(2)]);
+  });
+
+  it('filters by time range (inclusive)', async () => {
+    const rows = await repository.list(
+      { kind: 'temperature', from: new Date(at(0, 30)), to: new Date(at(1)) },
+      100,
+    );
+    expect(rows.map((r) => [r.deviceId, r.value])).toEqual([
+      ['greenhouse-01', 22],
+      ['greenhouse-01', 30],
+      ['server-room-01', 21],
+    ]);
+  });
+
+  it('aggregates a series per bucket', async () => {
+    const series = await repository.series({
+      deviceId: 'greenhouse-01',
+      kind: 'temperature',
+      from: new Date(at(0)),
+      to: new Date(at(5)),
+      bucketSeconds: 60,
+    });
+    expect(series).toEqual([
+      { bucket: at(0), avg: 21, min: 20, max: 22, count: 2 },
+      { bucket: at(1), avg: 30, min: 30, max: 30, count: 1 },
+      { bucket: at(2), avg: 25, min: 25, max: 25, count: 1 },
+    ]);
+  });
+
+  it('lists devices with the latest value of each sensor', async () => {
+    expect(await repository.devices()).toEqual([
+      {
+        id: 'greenhouse-01',
+        firstSeenAt: expect.any(String),
+        lastSeenAt: at(2),
+        latest: {
+          temperature: { value: 25, measuredAt: at(2) },
+          humidity: { value: 70, measuredAt: at(2) },
+        },
+      },
+      {
+        id: 'server-room-01',
+        firstSeenAt: expect.any(String),
+        lastSeenAt: at(1),
+        latest: { temperature: { value: 21, measuredAt: at(1) } },
+      },
     ]);
   });
 });
