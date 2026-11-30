@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "types": ["node"],
+    "paths": {
+      "@iot/shared": ["./packages/shared/src/index.ts"]
+    }
+  },
+  "include": ["packages/*/src", "apps/*/src", "vitest.config.ts"]
+}
