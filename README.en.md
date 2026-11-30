@@ -22,7 +22,7 @@ Work in progress, one step per PR.
 | 2    | Simulator: fictional devices publishing to MQTT                         | ✅     |
 | 3    | Layered Fastify API: health check, structured logs and Swagger/OpenAPI  | ✅     |
 | 4    | MQTT ingestion and PostgreSQL persistence with Prisma                   | ✅     |
-| 5    | Readings and alerts REST, real-time WebSocket                           | ⏳     |
+| 5    | Readings and alerts REST, real-time WebSocket                           | ✅     |
 | 6    | React dashboard: charts, history and alerts                             | ⏳     |
 | 7    | `docker compose up` with broker, database, API, simulator and dashboard | ⏳     |
 | 8    | Optional: logs in OpenObserve                                           | ⏳     |
@@ -93,23 +93,35 @@ the TypeScript types and the OpenAPI 3.1 document.
 apps/api/src
 ├── server.ts            starts the server and handles SIGINT/SIGTERM
 ├── app.ts               buildApp(): builds the app without listening (tests use inject)
+├── container.ts         creates repositories and services once
+├── events.ts            EventBus: ingestion and alerts → WebSocket clients
 ├── config.ts            validated environment variables
 ├── infra/               Prisma (PostgreSQL), database and MQTT health checks
 ├── schemas.ts           shared schemas (ErrorResponse, SensorKind)
 ├── plugins/             error handling and Swagger
 └── modules/
+    ├── alerts/          alert rule (pure function), AlertService, thresholds
+    ├── devices/         devices with the latest value of each sensor
     ├── health/          routes, schemas and HealthService (injectable checks)
     ├── ingestion/       ReadingIngestor: subscribes to MQTT, validates, stores in batches
-    ├── readings/        readings repository (Prisma)
-    └── sensors/         sensor kind catalog
+    ├── readings/        repository, queries and aggregated series
+    ├── sensors/         sensor kind catalog
+    └── stream/          real-time WebSocket
 ```
 
-| Method | Route              | Description                                          |
-| ------ | ------------------ | ---------------------------------------------------- |
-| GET    | `/health/live`     | the process is up (does not touch dependencies)      |
-| GET    | `/health/ready`    | checks dependencies; `503` if any of them fails      |
-| GET    | `/v1/sensor-kinds` | sensor kinds and units                               |
-| GET    | `/docs`            | Swagger UI (the OpenAPI document is at `/docs/json`) |
+| Method | Route                   | Description                                                         |
+| ------ | ----------------------- | ------------------------------------------------------------------- |
+| GET    | `/health/live`          | the process is up (does not touch dependencies)                     |
+| GET    | `/health/ready`         | checks dependencies; `503` if any of them fails                     |
+| GET    | `/v1/sensor-kinds`      | sensor kinds and units                                              |
+| GET    | `/v1/devices`           | devices and the latest value of each sensor                         |
+| GET    | `/v1/readings`          | readings, filtered by `deviceId`, `kind`, `from`, `to`, `limit`     |
+| GET    | `/v1/readings/series`   | average, min, max and count per bucket (`bucketSeconds`)            |
+| GET    | `/v1/alerts`            | alerts, newest first; `active=true` for open ones only              |
+| GET    | `/v1/thresholds`        | thresholds per sensor kind                                          |
+| PUT    | `/v1/thresholds/{kind}` | changes a threshold (`{ "min": 10, "max": 28 }`, `null` = no bound) |
+| WS     | `/v1/stream`            | real-time events (see below)                                        |
+| GET    | `/docs`                 | Swagger UI (the OpenAPI document is at `/docs/json`)                |
 
 - **Logs**: structured JSON (pino) with a `reqId` on every line; a client
   `x-request-id` is reused and always echoed in the response.
@@ -143,6 +155,36 @@ log warning.
   a database set to `America/Sao_Paulo` to prove the stored instant is right.
 - **Resilient**: the API starts even if the broker is down; `/health/ready`
   answers `503` until it is back.
+
+### Alerts and real time
+
+Every new reading goes through the threshold of its sensor kind. Out of range,
+an alert opens; back in range, it closes. While the sensor stays out, nothing
+repeats: **one alert per episode**, not one per reading.
+
+| Sensor        | Default     | Note                               |
+| ------------- | ----------- | ---------------------------------- |
+| `temperature` | 10 to 30 °C |                                    |
+| `humidity`    | 30 to 80 %  |                                    |
+| `door`        | max `0`     | an open door (`1`) raises an alert |
+
+- The decision (open, close, switch sides or nothing) is a pure function,
+  `decideAlert`, tested case by case.
+- `AlertService` keeps thresholds and open alerts in memory and only hits the
+  database when an alert opens or closes. Late readings are ignored.
+- A partial unique index (`WHERE ended_at IS NULL`) makes the database refuse a
+  second open alert for the same sensor.
+
+The WebSocket at `/v1/stream` sends JSON:
+
+```json
+{ "type": "reading", "data": { "deviceId": "greenhouse-01", "kind": "temperature", "value": 31.1, "measuredAt": "..." } }
+{ "type": "alert.opened", "data": { "id": "3", "level": "above", "limit": 30, "value": 31.1, "endedAt": null, "...": "..." } }
+{ "type": "alert.closed", "data": { "id": "3", "endedAt": "...", "...": "..." } }
+```
+
+The types of these responses (`DeviceSummary`, `AlertDto`, `StreamEvent`...)
+live in `@iot/shared`, so the dashboard uses the same ones.
 
 ### Local PostgreSQL, nothing to install
 
