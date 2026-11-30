@@ -21,7 +21,7 @@ Em construção, uma etapa por PR.
 | 1     | Monorepo, TypeScript, ESLint, Prettier, Vitest, CI e domínio compartilhado | ✅     |
 | 2     | Simulador: dispositivos fictícios publicando no MQTT                       | ✅     |
 | 3     | API Fastify em camadas: health check, logs estruturados e Swagger/OpenAPI  | ✅     |
-| 4     | Ingestão MQTT e persistência no PostgreSQL com Prisma                      | ⏳     |
+| 4     | Ingestão MQTT e persistência no PostgreSQL com Prisma                      | ✅     |
 | 5     | REST de leituras e alertas, WebSocket em tempo real                        | ⏳     |
 | 6     | Dashboard React: gráficos, histórico e alertas                             | ⏳     |
 | 7     | `docker compose up` com broker, banco, API, simulador e dashboard          | ⏳     |
@@ -44,7 +44,9 @@ Em construção, uma etapa por PR.
 ```text
 packages/shared   tipos e regras do domínio (sensores, leituras, tópicos, limites)
 apps/worker       simulador que publica as leituras no MQTT
-apps/api          API Fastify (REST, OpenAPI, health check)
+apps/api          API Fastify (ingestão MQTT, PostgreSQL, REST, OpenAPI)
+scripts/db.mjs    PostgreSQL local, sem instalar nada
+test/             setup dos testes com banco
 apps/             dashboard, nas próximas etapas
 ```
 
@@ -93,10 +95,13 @@ apps/api/src
 ├── server.ts            sobe o servidor e trata SIGINT/SIGTERM
 ├── app.ts               buildApp(): monta o app sem abrir porta (testes usam inject)
 ├── config.ts            variáveis de ambiente validadas
+├── infra/               Prisma (PostgreSQL), health checks do banco e do MQTT
 ├── schemas.ts           schemas compartilhados (ErrorResponse, SensorKind)
 ├── plugins/             tratamento de erros e Swagger
 └── modules/
     ├── health/          rotas, schemas e HealthService (checagens injetáveis)
+    ├── ingestion/       ReadingIngestor: assina o MQTT, valida e grava em lotes
+    ├── readings/        repositório de leituras (Prisma)
     └── sensors/         catálogo de tipos de sensor
 ```
 
@@ -112,23 +117,71 @@ apps/api/src
 - **Erros**: todos no formato `{ statusCode, error, message }`; erros 5xx são
   registrados no log e respondem uma mensagem genérica.
 
-| Variável    | Padrão    | Descrição           |
-| ----------- | --------- | ------------------- |
-| `HOST`      | `0.0.0.0` | interface de escuta |
-| `PORT`      | `3000`    | porta HTTP          |
-| `LOG_LEVEL` | `info`    | nível dos logs      |
+| Variável       | Padrão                                     | Descrição           |
+| -------------- | ------------------------------------------ | ------------------- |
+| `HOST`         | `0.0.0.0`                                  | interface de escuta |
+| `PORT`         | `3000`                                     | porta HTTP          |
+| `LOG_LEVEL`    | `info`                                     | nível dos logs      |
+| `DATABASE_URL` | `postgresql://iot:iot@localhost:54329/iot` | PostgreSQL          |
+| `MQTT_URL`     | `mqtt://localhost:1883`                    | broker MQTT         |
 
 ```bash
 npm run dev -w @iot/api   # http://localhost:3000/docs
 ```
 
+## Ingestão e banco de dados
+
+O `ReadingIngestor` assina `sensors/+/+` com QoS 1, valida cada mensagem (JSON,
+campos e tópico coerente com o conteúdo) e grava em lotes (a cada 500 ms ou 100
+leituras). Mensagens inválidas são descartadas com um aviso no log.
+
+- **Idempotente**: um índice único em `(device_id, kind, measured_at)` faz uma
+  mensagem reentregue pelo MQTT ser ignorada, sem duplicar a leitura.
+- **Dispositivos**: criados na primeira leitura; `last_seen_at` nunca volta no
+  tempo, mesmo com mensagens fora de ordem.
+- **Fuso horário**: a sessão do banco é fixada em UTC, e os testes rodam num
+  banco em `America/Sao_Paulo` para garantir que o horário gravado é o certo.
+- **Resiliente**: a API sobe mesmo com o broker fora; o `/health/ready`
+  responde `503` até ele voltar.
+
+### PostgreSQL local, sem instalar nada
+
+```bash
+npm run db            # sobe o PostgreSQL 17 e aplica as migrações; Ctrl+C desliga
+npm run db -- reset   # apaga os dados locais e começa do zero
+```
+
+Usa o pacote [`embedded-postgres`](https://github.com/leinelissen/embedded-postgres)
+(binários oficiais do PostgreSQL). Os dados ficam em `.data/postgres`, fora do
+git. Conexão: `postgresql://iot:iot@localhost:54329/iot` (dá para abrir no
+DBeaver).
+
+Migrações com Prisma: `npm run migrate:dev -w @iot/api` cria uma nova a partir
+do `schema.prisma`.
+
+### Testes com banco
+
+`npm test` sobe sozinho um PostgreSQL temporário, aplica as migrações num banco
+modelo e cria um banco por arquivo de teste, para rodarem em paralelo sem
+interferir um no outro. No CI, o PostgreSQL é um serviço do GitHub Actions
+(`TEST_DATABASE_URL`).
+
 ## Rodando localmente
 
-Requer Node 24 (veja `.nvmrc`).
+Requer Node 24 (veja `.nvmrc`). Não precisa de Docker nem de PostgreSQL instalado.
 
 ```bash
 npm install
 npm run check   # formatação, lint, tipos e testes
+```
+
+Para ver o fluxo completo, um comando por terminal:
+
+```bash
+npm run db                  # PostgreSQL local
+npm run broker              # broker MQTT de desenvolvimento
+npm run dev -w @iot/api     # API em http://localhost:3000/docs
+npm run dev -w @iot/worker  # simulador
 ```
 
 | Script              | O que faz                    |
