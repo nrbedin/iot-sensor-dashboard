@@ -19,7 +19,7 @@ Work in progress, one step per PR.
 | Step | Content                                                                 | Status |
 | ---- | ----------------------------------------------------------------------- | ------ |
 | 1    | Monorepo, TypeScript, ESLint, Prettier, Vitest, CI and shared domain    | ✅     |
-| 2    | Simulator: fictional devices publishing to MQTT                         | ⏳     |
+| 2    | Simulator: fictional devices publishing to MQTT                         | ✅     |
 | 3    | Layered Fastify API: health check, structured logs and Swagger/OpenAPI  | ⏳     |
 | 4    | MQTT ingestion and PostgreSQL persistence with Prisma                   | ⏳     |
 | 5    | Readings and alerts REST, real-time WebSocket                           | ⏳     |
@@ -42,8 +42,43 @@ Work in progress, one step per PR.
 ## Layout
 
 ```text
-packages/shared   domain types and rules (sensors, readings, thresholds)
-apps/             worker (simulator), api and dashboard, in the next steps
+packages/shared   domain types and rules (sensors, readings, topics, thresholds)
+apps/worker       simulator that publishes readings to MQTT
+apps/             api and dashboard, in the next steps
+```
+
+## MQTT contract
+
+Each reading is published with QoS 1 to `sensors/{deviceId}/{kind}`, as JSON
+validated by `parseReading` from `@iot/shared`:
+
+```json
+{
+  "deviceId": "greenhouse-01",
+  "kind": "temperature",
+  "value": 24.3,
+  "measuredAt": "2026-01-01T12:00:00.000Z"
+}
+```
+
+`kind` is `temperature` (°C), `humidity` (%) or `door` (`1` open, `0` closed).
+
+## Simulator
+
+The worker simulates two fictional devices, `greenhouse-01` and
+`server-room-01`. Temperature and humidity drift around a normal value, with
+rare spikes that trigger alerts; the door opens and closes at random. The same
+seed always produces the same sequence of readings.
+
+| Variable              | Default                 | Description                       |
+| --------------------- | ----------------------- | --------------------------------- |
+| `MQTT_URL`            | `mqtt://localhost:1883` | broker address                    |
+| `PUBLISH_INTERVAL_MS` | `2000`                  | interval between readings (≥ 100) |
+| `SIM_SEED`            | random                  | seed to replay a run              |
+| `LOG_LEVEL`           | `info`                  | JSON log level (pino)             |
+
+```bash
+npm run dev -w @iot/worker   # needs an MQTT broker running
 ```
 
 ## Running locally
