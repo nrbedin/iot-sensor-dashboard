@@ -20,17 +20,29 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "db": "node scripts/db.mjs",
+    "postinstall": "npm run generate -w @iot/api",
+    "broker": "node scripts/broker.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
+    "aedes": "^1.2.0",
+    "embedded-postgres": "17.12.0-beta.19",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.14.0",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "@embedded-postgres/darwin-arm64": true,
+    "@embedded-postgres/darwin-x64": true,
+    "@embedded-postgres/linux-x64": true,
+    "@embedded-postgres/linux-arm64": true
   }
 }
