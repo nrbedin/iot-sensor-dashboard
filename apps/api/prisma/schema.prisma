@@ -1,0 +1,41 @@
+// Readings from the simulated devices. See docs in README ("Banco de dados").
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SensorKind {
+  temperature
+  humidity
+  door
+}
+
+/// A device is created the first time one of its readings arrives.
+model Device {
+  id         String    @id
+  firstSeenAt DateTime @default(now()) @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt DateTime  @map("last_seen_at") @db.Timestamptz(3)
+  readings   Reading[]
+
+  @@map("devices")
+}
+
+model Reading {
+  id         BigInt     @id @default(autoincrement())
+  deviceId   String     @map("device_id")
+  kind       SensorKind
+  value      Float
+  measuredAt DateTime   @map("measured_at") @db.Timestamptz(3)
+  receivedAt DateTime   @default(now()) @map("received_at") @db.Timestamptz(3)
+  device     Device     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  /// MQTT QoS 1 may deliver a message twice; this keeps ingestion idempotent.
+  @@unique([deviceId, kind, measuredAt])
+  @@index([kind, measuredAt])
+  @@map("readings")
+}
