@@ -60,9 +60,6 @@ export default async function setup(project: TestProject) {
   await admin.connect();
   await admin.query(`DROP DATABASE IF EXISTS ${TEMPLATE_DATABASE}`);
   await admin.query(`CREATE DATABASE ${TEMPLATE_DATABASE}`);
-  // A non-UTC default zone (like a developer machine in Brazil) exposes time zone bugs
-  // that a UTC-only CI would hide. Clones inherit this setting.
-  await admin.query(`ALTER DATABASE ${TEMPLATE_DATABASE} SET timezone = 'America/Sao_Paulo'`);
   await admin.end();
 
   execFileSync('npx', ['prisma', 'migrate', 'deploy'], {

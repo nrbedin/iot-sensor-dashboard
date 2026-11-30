@@ -22,7 +22,12 @@ async function admin<T>(run: (client: pg.Client) => Promise<T>): Promise<T> {
 /** Creates an empty, migrated database for one test file. */
 export async function createTestDatabase(): Promise<TestDatabase> {
   const name = `iot_test_${randomUUID().replaceAll('-', '')}`;
-  await admin((c) => c.query(`CREATE DATABASE ${name} TEMPLATE ${TEMPLATE_DATABASE}`));
+  await admin(async (c) => {
+    await c.query(`CREATE DATABASE ${name} TEMPLATE ${TEMPLATE_DATABASE}`);
+    // A non-UTC zone (like a developer machine in Brazil) exposes time zone bugs that a
+    // UTC-only CI would hide. Per-database settings are not copied from the template.
+    await c.query(`ALTER DATABASE ${name} SET timezone = 'America/Sao_Paulo'`);
+  });
   const url = new URL(inject('adminDatabaseUrl'));
   url.pathname = `/${name}`;
   return {
