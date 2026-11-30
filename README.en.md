@@ -20,7 +20,7 @@ Work in progress, one step per PR.
 | ---- | ----------------------------------------------------------------------- | ------ |
 | 1    | Monorepo, TypeScript, ESLint, Prettier, Vitest, CI and shared domain    | ✅     |
 | 2    | Simulator: fictional devices publishing to MQTT                         | ✅     |
-| 3    | Layered Fastify API: health check, structured logs and Swagger/OpenAPI  | ⏳     |
+| 3    | Layered Fastify API: health check, structured logs and Swagger/OpenAPI  | ✅     |
 | 4    | MQTT ingestion and PostgreSQL persistence with Prisma                   | ⏳     |
 | 5    | Readings and alerts REST, real-time WebSocket                           | ⏳     |
 | 6    | React dashboard: charts, history and alerts                             | ⏳     |
@@ -44,7 +44,8 @@ Work in progress, one step per PR.
 ```text
 packages/shared   domain types and rules (sensors, readings, topics, thresholds)
 apps/worker       simulator that publishes readings to MQTT
-apps/             api and dashboard, in the next steps
+apps/api          Fastify API (REST, OpenAPI, health check)
+apps/             dashboard, in the next steps
 ```
 
 ## MQTT contract
@@ -79,6 +80,45 @@ seed always produces the same sequence of readings.
 
 ```bash
 npm run dev -w @iot/worker   # needs an MQTT broker running
+```
+
+## API
+
+Fastify with TypeBox: one schema validates input, serializes output, produces
+the TypeScript types and the OpenAPI 3.1 document.
+
+```text
+apps/api/src
+├── server.ts            starts the server and handles SIGINT/SIGTERM
+├── app.ts               buildApp(): builds the app without listening (tests use inject)
+├── config.ts            validated environment variables
+├── schemas.ts           shared schemas (ErrorResponse, SensorKind)
+├── plugins/             error handling and Swagger
+└── modules/
+    ├── health/          routes, schemas and HealthService (injectable checks)
+    └── sensors/         sensor kind catalog
+```
+
+| Method | Route              | Description                                          |
+| ------ | ------------------ | ---------------------------------------------------- |
+| GET    | `/health/live`     | the process is up (does not touch dependencies)      |
+| GET    | `/health/ready`    | checks dependencies; `503` if any of them fails      |
+| GET    | `/v1/sensor-kinds` | sensor kinds and units                               |
+| GET    | `/docs`            | Swagger UI (the OpenAPI document is at `/docs/json`) |
+
+- **Logs**: structured JSON (pino) with a `reqId` on every line; a client
+  `x-request-id` is reused and always echoed in the response.
+- **Errors**: always `{ statusCode, error, message }`; 5xx errors are logged
+  and answered with a generic message.
+
+| Variable    | Default   | Description      |
+| ----------- | --------- | ---------------- |
+| `HOST`      | `0.0.0.0` | listen interface |
+| `PORT`      | `3000`    | HTTP port        |
+| `LOG_LEVEL` | `info`    | log level        |
+
+```bash
+npm run dev -w @iot/api   # http://localhost:3000/docs
 ```
 
 ## Running locally
