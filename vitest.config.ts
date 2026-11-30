@@ -8,11 +8,12 @@ export default defineConfig({
     },
   },
   test: {
+    globalSetup: ['./test/global-setup.ts'],
     include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       include: ['packages/*/src/**', 'apps/*/src/**'],
-      exclude: ['**/*.test.ts', 'apps/*/src/main.ts'],
+      exclude: ['**/*.test.ts', '**/generated/**', 'apps/*/src/main.ts', 'apps/*/src/server.ts'],
     },
   },
 });
