@@ -6,17 +6,34 @@
 
 Simulated IoT sensors publishing readings over **MQTT**, a **Fastify API** that
 stores and serves them (REST, WebSocket and Swagger/OpenAPI) and a **React
-dashboard** with charts, history and threshold alerts. Everything starts with
-`docker compose up`.
+dashboard** with charts, history and threshold alerts. Everything starts with one
+command: `npm run dev:all` (no Docker) or `docker compose up`.
 
 > Portfolio project. The scenario (a greenhouse and a server room) and all data
 > are fictional and produced by the simulator.
 
 ![Dashboard with live values, the temperature chart with its thresholds and the alerts list](docs/dashboard.png)
 
+## Highlights
+
+- **Idempotent ingestion**: redelivered MQTT messages never duplicate readings
+  (unique index + `skipDuplicates`), and out-of-order readings never move
+  "last seen" backwards.
+- **Alerts per episode**, not per reading: a pure rule decides to open, close
+  or switch sides, and a partial unique index prevents two open alerts for the
+  same sensor.
+- **One schema for everything** in the API: TypeBox validates, serializes,
+  produces the types and the OpenAPI document.
+- **Tests against a real database**: one PostgreSQL database per test file, in
+  parallel, in a non-UTC time zone to catch time bugs (one was found and fixed
+  that way).
+- **Runs anywhere**: no Docker needed day to day, Docker for whoever prefers
+  it, and CI starts the whole compose and tests the running system.
+
 ## Status
 
-Work in progress, one step per PR.
+Version **0.1.0**: steps 1 to 7 done, built one per PR. The optional ones are
+left for future versions. See the [CHANGELOG](CHANGELOG.md).
 
 | Step | Content                                                                         | Status |
 | ---- | ------------------------------------------------------------------------------- | ------ |
@@ -27,8 +44,8 @@ Work in progress, one step per PR.
 | 5    | Readings and alerts REST, real-time WebSocket                                   | ✅     |
 | 6    | React dashboard: charts, history and alerts                                     | ✅     |
 | 7    | One command for everything: `npm run dev:all` and CI-tested `docker compose up` | ✅     |
-| 8    | Optional: logs in OpenObserve                                                   | ⏳     |
-| 9    | Optional: Flutter app using the same API                                        | ⏳     |
+| 8    | Optional: logs in OpenObserve                                                   | 🔜     |
+| 9    | Optional: Flutter app using the same API                                        | 🔜     |
 
 ## Architecture
 

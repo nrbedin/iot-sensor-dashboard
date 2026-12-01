@@ -1,6 +1,6 @@
 {
   "name": "@iot/dashboard",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "React dashboard: live sensor values, charts, history and alerts.",
   "type": "module",
@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@iot/shared": "^0.0.0",
+    "@iot/shared": "^0.1.0",
     "@tanstack/react-query": "^5.108.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
