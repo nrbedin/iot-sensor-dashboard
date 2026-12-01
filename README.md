@@ -12,6 +12,8 @@ React** com gráficos, histórico e alertas por limite. Tudo sobe com
 > Projeto de portfólio. O cenário (uma estufa e uma sala de servidores) e todos
 > os dados são fictícios e gerados pelo simulador.
 
+![Dashboard com os valores ao vivo, o gráfico de temperatura com os limites e a lista de alertas](docs/dashboard.png)
+
 ## Status
 
 Em construção, uma etapa por PR.
@@ -23,7 +25,7 @@ Em construção, uma etapa por PR.
 | 3     | API Fastify em camadas: health check, logs estruturados e Swagger/OpenAPI  | ✅     |
 | 4     | Ingestão MQTT e persistência no PostgreSQL com Prisma                      | ✅     |
 | 5     | REST de leituras e alertas, WebSocket em tempo real                        | ✅     |
-| 6     | Dashboard React: gráficos, histórico e alertas                             | ⏳     |
+| 6     | Dashboard React: gráficos, histórico e alertas                             | ✅     |
 | 7     | `docker compose up` com broker, banco, API, simulador e dashboard          | ⏳     |
 | 8     | Opcional: logs no OpenObserve                                              | ⏳     |
 | 9     | Opcional: app Flutter consumindo a mesma API                               | ⏳     |
@@ -47,7 +49,7 @@ apps/worker       simulador que publica as leituras no MQTT
 apps/api          API Fastify (ingestão MQTT, PostgreSQL, REST, OpenAPI)
 scripts/db.mjs    PostgreSQL local, sem instalar nada
 test/             setup dos testes com banco
-apps/             dashboard, nas próximas etapas
+apps/dashboard    dashboard React (Vite, TanStack Query, Recharts)
 ```
 
 ## Contrato MQTT
@@ -208,6 +210,25 @@ modelo e cria um banco por arquivo de teste, para rodarem em paralelo sem
 interferir um no outro. No CI, o PostgreSQL é um serviço do GitHub Actions
 (`TEST_DATABASE_URL`).
 
+## Dashboard
+
+React 19 + Vite. Os dados vêm da API pela mesma origem (`/v1/...`): o Vite faz
+o proxy em desenvolvimento, inclusive do WebSocket, então não precisa de CORS.
+
+- **Ao vivo**: o hook `useStream` assina o `/v1/stream` e aplica cada evento no
+  cache do TanStack Query; cartões e alertas mudam sem recarregar. Se a conexão
+  cai, reconecta com espera crescente (1 s, 2 s, 4 s... até 10 s) e mostra o
+  estado no topo.
+- **Gráfico**: média por intervalo com a faixa de mínimo e máximo e as linhas de
+  limite, em 15 min, 1 h, 6 h ou 24 h (série agregada da API). Tem tooltip e
+  uma visão em tabela com os mesmos dados.
+- **Alertas**: abertos e encerrados recentemente, sempre com ícone e texto, não
+  só cor.
+- **Limites**: editáveis na própria tela (`PUT /v1/thresholds/{kind}`); erros da
+  API aparecem como vieram.
+- Tema claro e escuro (segue o sistema), layout que cabe no celular.
+- Os tipos das respostas vêm do `@iot/shared`, os mesmos que a API usa.
+
 ## Rodando localmente
 
 Requer Node 24 (veja `.nvmrc`). Não precisa de Docker nem de PostgreSQL instalado.
@@ -224,6 +245,7 @@ npm run db                  # PostgreSQL local
 npm run broker              # broker MQTT de desenvolvimento
 npm run dev -w @iot/api     # API em http://localhost:3000/docs
 npm run dev -w @iot/worker  # simulador
+npm run dev -w @iot/dashboard  # http://localhost:5173
 ```
 
 | Script              | O que faz                    |
