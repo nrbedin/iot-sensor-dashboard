@@ -5,6 +5,9 @@
 # ---- dependencies (cached while package files do not change) ----
 FROM node:24-slim AS deps
 WORKDIR /app
+# The Prisma CLI (generate, migrate) needs OpenSSL; the runtime images do not.
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
