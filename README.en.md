@@ -18,17 +18,17 @@ dashboard** with charts, history and threshold alerts. Everything starts with
 
 Work in progress, one step per PR.
 
-| Step | Content                                                                 | Status |
-| ---- | ----------------------------------------------------------------------- | ------ |
-| 1    | Monorepo, TypeScript, ESLint, Prettier, Vitest, CI and shared domain    | ✅     |
-| 2    | Simulator: fictional devices publishing to MQTT                         | ✅     |
-| 3    | Layered Fastify API: health check, structured logs and Swagger/OpenAPI  | ✅     |
-| 4    | MQTT ingestion and PostgreSQL persistence with Prisma                   | ✅     |
-| 5    | Readings and alerts REST, real-time WebSocket                           | ✅     |
-| 6    | React dashboard: charts, history and alerts                             | ✅     |
-| 7    | `docker compose up` with broker, database, API, simulator and dashboard | ⏳     |
-| 8    | Optional: logs in OpenObserve                                           | ⏳     |
-| 9    | Optional: Flutter app using the same API                                | ⏳     |
+| Step | Content                                                                         | Status |
+| ---- | ------------------------------------------------------------------------------- | ------ |
+| 1    | Monorepo, TypeScript, ESLint, Prettier, Vitest, CI and shared domain            | ✅     |
+| 2    | Simulator: fictional devices publishing to MQTT                                 | ✅     |
+| 3    | Layered Fastify API: health check, structured logs and Swagger/OpenAPI          | ✅     |
+| 4    | MQTT ingestion and PostgreSQL persistence with Prisma                           | ✅     |
+| 5    | Readings and alerts REST, real-time WebSocket                                   | ✅     |
+| 6    | React dashboard: charts, history and alerts                                     | ✅     |
+| 7    | One command for everything: `npm run dev:all` and CI-tested `docker compose up` | ✅     |
+| 8    | Optional: logs in OpenObserve                                                   | ⏳     |
+| 9    | Optional: Flutter app using the same API                                        | ⏳     |
 
 ## Architecture
 
@@ -47,7 +47,8 @@ Work in progress, one step per PR.
 packages/shared   domain types and rules (sensors, readings, topics, thresholds)
 apps/worker       simulator that publishes readings to MQTT
 apps/api          Fastify API (MQTT ingestion, PostgreSQL, REST, OpenAPI)
-scripts/db.mjs    local PostgreSQL, nothing to install
+scripts/          dev:all, local PostgreSQL and broker, smoke test
+docker/           nginx and Mosquitto for compose
 test/             database setup for tests
 apps/dashboard    React dashboard (Vite, TanStack Query, Recharts)
 ```
@@ -239,15 +240,32 @@ npm install
 npm run check   # formatting, lint, types and tests
 ```
 
-To see the whole flow, one command per terminal:
+To start the whole system in one terminal (database, broker, API, simulator
+and dashboard), without Docker:
 
 ```bash
-npm run db                  # local PostgreSQL
-npm run broker              # development MQTT broker
-npm run dev -w @iot/api     # API at http://localhost:3000/docs
-npm run dev -w @iot/worker  # simulator
-npm run dev -w @iot/dashboard  # http://localhost:5173
+npm run dev:all   # dashboard at http://localhost:5173 · API at http://localhost:3000/docs
 ```
+
+Ctrl+C stops everything. Each part also runs on its own: `npm run db`,
+`npm run broker`, `npm run dev -w @iot/api`, `npm run dev -w @iot/worker` and
+`npm run dev -w @iot/dashboard`.
+
+### With Docker
+
+```bash
+docker compose up --build   # dashboard at http://localhost:8080 · API at http://localhost:3000/docs
+```
+
+Starts PostgreSQL 17, Mosquitto, the migrations (a job that runs and exits), the
+API, the simulator and the dashboard on nginx, which also proxies the API and
+the WebSocket. A single `Dockerfile` has one target per service; runtime images
+carry production dependencies only and run as non-root.
+
+CI starts this same compose on every PR and runs `scripts/smoke.mjs`, which
+checks the dashboard, the health check, readings arriving from both devices,
+the OpenAPI document and the WebSocket. The script works against any instance:
+`node scripts/smoke.mjs http://localhost:5173`.
 
 | Script              | What it does                 |
 | ------------------- | ---------------------------- |

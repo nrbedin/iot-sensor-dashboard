@@ -35,3 +35,19 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  compose:
+    # Builds every image and runs the whole system as a user would.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: docker compose up --build --detach --wait --wait-timeout 300
+      - run: node scripts/smoke.mjs http://localhost:8080
+      - name: Logs
+        if: always()
+        run: docker compose logs --no-color --tail 100
+      - run: docker compose down --volumes
+        if: always()

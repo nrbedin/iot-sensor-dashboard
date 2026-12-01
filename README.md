@@ -26,7 +26,7 @@ Em construção, uma etapa por PR.
 | 4     | Ingestão MQTT e persistência no PostgreSQL com Prisma                      | ✅     |
 | 5     | REST de leituras e alertas, WebSocket em tempo real                        | ✅     |
 | 6     | Dashboard React: gráficos, histórico e alertas                             | ✅     |
-| 7     | `docker compose up` com broker, banco, API, simulador e dashboard          | ⏳     |
+| 7     | Tudo num comando: `npm run dev:all` e `docker compose up` testado no CI    | ✅     |
 | 8     | Opcional: logs no OpenObserve                                              | ⏳     |
 | 9     | Opcional: app Flutter consumindo a mesma API                               | ⏳     |
 
@@ -47,7 +47,8 @@ Em construção, uma etapa por PR.
 packages/shared   tipos e regras do domínio (sensores, leituras, tópicos, limites)
 apps/worker       simulador que publica as leituras no MQTT
 apps/api          API Fastify (ingestão MQTT, PostgreSQL, REST, OpenAPI)
-scripts/db.mjs    PostgreSQL local, sem instalar nada
+scripts/          dev:all, PostgreSQL e broker locais, smoke test
+docker/           nginx e Mosquitto do compose
 test/             setup dos testes com banco
 apps/dashboard    dashboard React (Vite, TanStack Query, Recharts)
 ```
@@ -238,15 +239,32 @@ npm install
 npm run check   # formatação, lint, tipos e testes
 ```
 
-Para ver o fluxo completo, um comando por terminal:
+Para subir o sistema inteiro num terminal só (banco, broker, API, simulador e
+dashboard), sem Docker:
 
 ```bash
-npm run db                  # PostgreSQL local
-npm run broker              # broker MQTT de desenvolvimento
-npm run dev -w @iot/api     # API em http://localhost:3000/docs
-npm run dev -w @iot/worker  # simulador
-npm run dev -w @iot/dashboard  # http://localhost:5173
+npm run dev:all   # dashboard em http://localhost:5173 · API em http://localhost:3000/docs
 ```
+
+Ctrl+C desliga tudo. Cada parte também sobe sozinha: `npm run db`,
+`npm run broker`, `npm run dev -w @iot/api`, `npm run dev -w @iot/worker` e
+`npm run dev -w @iot/dashboard`.
+
+### Com Docker
+
+```bash
+docker compose up --build   # dashboard em http://localhost:8080 · API em http://localhost:3000/docs
+```
+
+Sobe PostgreSQL 17, Mosquitto, as migrações (um job que roda e termina), a API,
+o simulador e o dashboard num nginx que também faz o proxy da API e do
+WebSocket. Um único `Dockerfile` tem um alvo por serviço; as imagens de execução
+levam só as dependências de produção e rodam sem root.
+
+O CI sobe esse mesmo compose a cada PR e roda `scripts/smoke.mjs`, que confere
+o dashboard, o health check, as leituras chegando dos dois dispositivos, o
+OpenAPI e o WebSocket. O script funciona contra qualquer instância:
+`node scripts/smoke.mjs http://localhost:5173`.
 
 | Script              | O que faz                    |
 | ------------------- | ---------------------------- |

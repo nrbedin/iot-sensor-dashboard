@@ -1,8 +1,12 @@
 // Readings from the simulated devices. See docs in README ("Banco de dados").
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  // Explicit, so the output does not depend on which tsconfig Prisma finds when it
+  // generates (in the Docker deps stage there is none yet, and it would pick ".ts").
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
