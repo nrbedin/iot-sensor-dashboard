@@ -1,6 +1,6 @@
 {
   "name": "@iot/shared",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Domain types and rules shared by the worker, the API and the dashboard.",
   "type": "module",

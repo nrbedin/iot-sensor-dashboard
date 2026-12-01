@@ -6,17 +6,34 @@
 
 Sensores IoT simulados publicando leituras via **MQTT**, uma **API Fastify** que
 grava e expõe esses dados (REST, WebSocket e Swagger/OpenAPI) e um **dashboard
-React** com gráficos, histórico e alertas por limite. Tudo sobe com
-`docker compose up`.
+React** com gráficos, histórico e alertas por limite. Tudo sobe com um comando:
+`npm run dev:all` (sem Docker) ou `docker compose up`.
 
 > Projeto de portfólio. O cenário (uma estufa e uma sala de servidores) e todos
 > os dados são fictícios e gerados pelo simulador.
 
 ![Dashboard com os valores ao vivo, o gráfico de temperatura com os limites e a lista de alertas](docs/dashboard.png)
 
+## Destaques
+
+- **Ingestão idempotente**: mensagens MQTT reentregues não duplicam leituras
+  (índice único + `skipDuplicates`), e leituras fora de ordem não voltam o
+  "visto por último" no tempo.
+- **Alertas por período**, não por leitura: uma regra pura decide abrir, fechar
+  ou trocar de lado, e um índice único parcial impede dois alertas abertos para
+  o mesmo sensor.
+- **Um schema para tudo** na API: o TypeBox valida, serializa, gera os tipos e
+  a documentação OpenAPI.
+- **Testes com banco de verdade**: um PostgreSQL por arquivo de teste, em
+  paralelo, rodando num fuso não UTC para pegar bugs de horário (um deles foi
+  achado e corrigido assim).
+- **Roda em qualquer lugar**: sem Docker no dia a dia, com Docker para quem
+  preferir, e o CI sobe o compose inteiro e testa o sistema funcionando.
+
 ## Status
 
-Em construção, uma etapa por PR.
+Versão **0.1.0**: etapas 1 a 7 prontas, construídas uma por PR. As opcionais
+ficam para as próximas versões. Veja o [CHANGELOG](CHANGELOG.md).
 
 | Etapa | Conteúdo                                                                   | Status |
 | ----- | -------------------------------------------------------------------------- | ------ |
@@ -27,8 +44,8 @@ Em construção, uma etapa por PR.
 | 5     | REST de leituras e alertas, WebSocket em tempo real                        | ✅     |
 | 6     | Dashboard React: gráficos, histórico e alertas                             | ✅     |
 | 7     | Tudo num comando: `npm run dev:all` e `docker compose up` testado no CI    | ✅     |
-| 8     | Opcional: logs no OpenObserve                                              | ⏳     |
-| 9     | Opcional: app Flutter consumindo a mesma API                               | ⏳     |
+| 8     | Opcional: logs no OpenObserve                                              | 🔜     |
+| 9     | Opcional: app Flutter consumindo a mesma API                               | 🔜     |
 
 ## Arquitetura
 
