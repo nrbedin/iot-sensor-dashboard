@@ -12,6 +12,8 @@ dashboard** with charts, history and threshold alerts. Everything starts with
 > Portfolio project. The scenario (a greenhouse and a server room) and all data
 > are fictional and produced by the simulator.
 
+![Dashboard with live values, the temperature chart with its thresholds and the alerts list](docs/dashboard.png)
+
 ## Status
 
 Work in progress, one step per PR.
@@ -23,7 +25,7 @@ Work in progress, one step per PR.
 | 3    | Layered Fastify API: health check, structured logs and Swagger/OpenAPI  | ✅     |
 | 4    | MQTT ingestion and PostgreSQL persistence with Prisma                   | ✅     |
 | 5    | Readings and alerts REST, real-time WebSocket                           | ✅     |
-| 6    | React dashboard: charts, history and alerts                             | ⏳     |
+| 6    | React dashboard: charts, history and alerts                             | ✅     |
 | 7    | `docker compose up` with broker, database, API, simulator and dashboard | ⏳     |
 | 8    | Optional: logs in OpenObserve                                           | ⏳     |
 | 9    | Optional: Flutter app using the same API                                | ⏳     |
@@ -47,7 +49,7 @@ apps/worker       simulator that publishes readings to MQTT
 apps/api          Fastify API (MQTT ingestion, PostgreSQL, REST, OpenAPI)
 scripts/db.mjs    local PostgreSQL, nothing to install
 test/             database setup for tests
-apps/             dashboard, in the next steps
+apps/dashboard    React dashboard (Vite, TanStack Query, Recharts)
 ```
 
 ## MQTT contract
@@ -207,6 +209,27 @@ and clones one database per test file, so files run in parallel without
 interfering. In CI, PostgreSQL is a GitHub Actions service
 (`TEST_DATABASE_URL`).
 
+## Dashboard
+
+React 19 + Vite. Data comes from the API on the same origin (`/v1/...`): Vite
+proxies it in development, WebSocket included, so no CORS is needed.
+
+- **Live**: the `useStream` hook subscribes to `/v1/stream` and applies each
+  event to the TanStack Query cache; cards and alerts change without reloading.
+  If the connection drops it reconnects with growing delays (1 s, 2 s, 4 s...
+  up to 10 s) and shows the state at the top.
+- **Chart**: average per bucket with the min-max band and threshold lines, for
+  15 min, 1 h, 6 h or 24 h (aggregated series from the API). It has a tooltip
+  and a table view with the same data.
+- **Alerts**: open and recently closed, always with an icon and text, never
+  color alone.
+- **Thresholds**: editable on the page (`PUT /v1/thresholds/{kind}`); API
+  errors are shown as returned.
+- Light and dark themes (follows the system), layout that fits a phone.
+- Response types come from `@iot/shared`, the same ones the API uses.
+
+The interface is in Brazilian Portuguese.
+
 ## Running locally
 
 Requires Node 24 (see `.nvmrc`). No Docker or installed PostgreSQL needed.
@@ -223,6 +246,7 @@ npm run db                  # local PostgreSQL
 npm run broker              # development MQTT broker
 npm run dev -w @iot/api     # API at http://localhost:3000/docs
 npm run dev -w @iot/worker  # simulator
+npm run dev -w @iot/dashboard  # http://localhost:5173
 ```
 
 | Script              | What it does                 |
