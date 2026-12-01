@@ -10,5 +10,6 @@
       "@iot/shared": ["./packages/shared/src/index.ts"]
     }
   },
-  "include": ["packages/*/src", "apps/*/src", "test", "vitest.config.ts"]
+  "include": ["packages/*/src", "apps/*/src", "test", "vitest.config.ts"],
+  "exclude": ["apps/dashboard"]
 }

@@ -9,11 +9,17 @@ export default defineConfig({
   },
   test: {
     globalSetup: ['./test/global-setup.ts'],
-    include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'],
+    include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       include: ['packages/*/src/**', 'apps/*/src/**'],
-      exclude: ['**/*.test.ts', '**/generated/**', 'apps/*/src/main.ts', 'apps/*/src/server.ts'],
+      exclude: [
+        '**/*.test.ts',
+        '**/generated/**',
+        'apps/*/src/main.ts',
+        'apps/*/src/server.ts',
+        'apps/dashboard/src/main.tsx',
+      ],
     },
   },
 });
