@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import mqtt from 'mqtt';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
+import { createServices } from './container.js';
 import { createPrismaClient, databaseHealthCheck } from './infra/database.js';
 import { mqttHealthCheck } from './infra/mqtt.js';
 import { ReadingIngestor } from './modules/ingestion/reading-ingestor.js';
-import { PrismaReadingRepository } from './modules/readings/readings.repository.js';
 
 const config = loadConfig();
 const { version } = JSON.parse(
@@ -13,6 +13,7 @@ const { version } = JSON.parse(
 ) as { version: string };
 
 const prisma = createPrismaClient(config.databaseUrl);
+const services = await createServices(prisma);
 // `connect` (not `connectAsync`) so the API starts even if the broker is down;
 // mqtt.js keeps reconnecting and /health/ready reports it meanwhile.
 const mqttClient = mqtt.connect(config.mqttUrl, { clientId: `api-${process.pid}` });
@@ -21,6 +22,7 @@ const app = await buildApp({
   logLevel: config.logLevel,
   version,
   healthChecks: [databaseHealthCheck(prisma), mqttHealthCheck(mqttClient)],
+  services,
 });
 
 mqttClient.on('connect', () => app.log.info('connected to broker'));
@@ -30,8 +32,15 @@ mqttClient.on('offline', () => app.log.warn('broker offline, reconnecting'));
 
 const ingestor = new ReadingIngestor(
   mqttClient,
-  new PrismaReadingRepository(prisma),
+  services.readings,
   app.log.child({ module: 'ingestion' }),
+  {
+    // New readings go to WebSocket clients, then through the alert rules.
+    onStored: async (readings) => {
+      for (const reading of readings) services.bus.publish({ type: 'reading', data: reading });
+      await services.alerts.process(readings);
+    },
+  },
 );
 
 app.addHook('onClose', async () => {

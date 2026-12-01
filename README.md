@@ -22,7 +22,7 @@ Em construção, uma etapa por PR.
 | 2     | Simulador: dispositivos fictícios publicando no MQTT                       | ✅     |
 | 3     | API Fastify em camadas: health check, logs estruturados e Swagger/OpenAPI  | ✅     |
 | 4     | Ingestão MQTT e persistência no PostgreSQL com Prisma                      | ✅     |
-| 5     | REST de leituras e alertas, WebSocket em tempo real                        | ⏳     |
+| 5     | REST de leituras e alertas, WebSocket em tempo real                        | ✅     |
 | 6     | Dashboard React: gráficos, histórico e alertas                             | ⏳     |
 | 7     | `docker compose up` com broker, banco, API, simulador e dashboard          | ⏳     |
 | 8     | Opcional: logs no OpenObserve                                              | ⏳     |
@@ -94,23 +94,35 @@ os tipos TypeScript e a documentação OpenAPI 3.1.
 apps/api/src
 ├── server.ts            sobe o servidor e trata SIGINT/SIGTERM
 ├── app.ts               buildApp(): monta o app sem abrir porta (testes usam inject)
+├── container.ts         cria repositórios e serviços uma vez só
+├── events.ts            EventBus: ingestão e alertas → clientes WebSocket
 ├── config.ts            variáveis de ambiente validadas
 ├── infra/               Prisma (PostgreSQL), health checks do banco e do MQTT
 ├── schemas.ts           schemas compartilhados (ErrorResponse, SensorKind)
 ├── plugins/             tratamento de erros e Swagger
 └── modules/
+    ├── alerts/          regra de alerta (função pura), AlertService, limites
+    ├── devices/         dispositivos com o último valor de cada sensor
     ├── health/          rotas, schemas e HealthService (checagens injetáveis)
     ├── ingestion/       ReadingIngestor: assina o MQTT, valida e grava em lotes
-    ├── readings/        repositório de leituras (Prisma)
-    └── sensors/         catálogo de tipos de sensor
+    ├── readings/        repositório, consultas e série agregada
+    ├── sensors/         catálogo de tipos de sensor
+    └── stream/          WebSocket em tempo real
 ```
 
-| Método | Rota               | Descrição                                             |
-| ------ | ------------------ | ----------------------------------------------------- |
-| GET    | `/health/live`     | o processo está de pé (não consulta dependências)     |
-| GET    | `/health/ready`    | checa as dependências; `503` se alguma falhar         |
-| GET    | `/v1/sensor-kinds` | tipos de sensor e unidades                            |
-| GET    | `/docs`            | Swagger UI (o documento OpenAPI fica em `/docs/json`) |
+| Método | Rota                    | Descrição                                                        |
+| ------ | ----------------------- | ---------------------------------------------------------------- |
+| GET    | `/health/live`          | o processo está de pé (não consulta dependências)                |
+| GET    | `/health/ready`         | checa as dependências; `503` se alguma falhar                    |
+| GET    | `/v1/sensor-kinds`      | tipos de sensor e unidades                                       |
+| GET    | `/v1/devices`           | dispositivos e o último valor de cada sensor                     |
+| GET    | `/v1/readings`          | leituras, com filtros `deviceId`, `kind`, `from`, `to`, `limit`  |
+| GET    | `/v1/readings/series`   | média, mínimo, máximo e contagem por intervalo (`bucketSeconds`) |
+| GET    | `/v1/alerts`            | alertas, mais novos primeiro; `active=true` só os abertos        |
+| GET    | `/v1/thresholds`        | limites por tipo de sensor                                       |
+| PUT    | `/v1/thresholds/{kind}` | muda um limite (`{ "min": 10, "max": 28 }`, `null` = sem limite) |
+| WS     | `/v1/stream`            | eventos em tempo real (veja abaixo)                              |
+| GET    | `/docs`                 | Swagger UI (o documento OpenAPI fica em `/docs/json`)            |
 
 - **Logs**: JSON estruturado (pino), com `reqId` em cada linha; o
   `x-request-id` do cliente é reaproveitado e sempre devolvido na resposta.
@@ -143,6 +155,36 @@ leituras). Mensagens inválidas são descartadas com um aviso no log.
   banco em `America/Sao_Paulo` para garantir que o horário gravado é o certo.
 - **Resiliente**: a API sobe mesmo com o broker fora; o `/health/ready`
   responde `503` até ele voltar.
+
+### Alertas e tempo real
+
+Cada leitura nova passa pelos limites do seu tipo de sensor. Fora da faixa, abre
+um alerta; de volta à faixa, o alerta é fechado. Enquanto o sensor continua fora,
+nada se repete: é **um alerta por período**, não um por leitura.
+
+| Sensor        | Padrão     | Observação                     |
+| ------------- | ---------- | ------------------------------ |
+| `temperature` | 10 a 30 °C |                                |
+| `humidity`    | 30 a 80 %  |                                |
+| `door`        | máximo `0` | porta aberta (`1`) gera alerta |
+
+- A decisão (abrir, fechar, trocar de lado ou nada) é uma função pura,
+  `decideAlert`, testada caso a caso.
+- O `AlertService` guarda em memória os limites e os alertas abertos; só vai ao
+  banco quando um alerta abre ou fecha. Leituras atrasadas são ignoradas.
+- Um índice único parcial (`WHERE ended_at IS NULL`) garante no banco que um
+  sensor nunca tem dois alertas abertos.
+
+O WebSocket em `/v1/stream` envia, em JSON:
+
+```json
+{ "type": "reading", "data": { "deviceId": "greenhouse-01", "kind": "temperature", "value": 31.1, "measuredAt": "..." } }
+{ "type": "alert.opened", "data": { "id": "3", "level": "above", "limit": 30, "value": 31.1, "endedAt": null, "...": "..." } }
+{ "type": "alert.closed", "data": { "id": "3", "endedAt": "...", "...": "..." } }
+```
+
+Os tipos dessas respostas (`DeviceSummary`, `AlertDto`, `StreamEvent`...) ficam
+no `@iot/shared`, para o dashboard usar os mesmos.
 
 ### PostgreSQL local, sem instalar nada
 

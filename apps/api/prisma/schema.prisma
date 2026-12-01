@@ -17,10 +17,11 @@ enum SensorKind {
 
 /// A device is created the first time one of its readings arrives.
 model Device {
-  id         String    @id
-  firstSeenAt DateTime @default(now()) @map("first_seen_at") @db.Timestamptz(3)
-  lastSeenAt DateTime  @map("last_seen_at") @db.Timestamptz(3)
-  readings   Reading[]
+  id          String    @id
+  firstSeenAt DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt  DateTime  @map("last_seen_at") @db.Timestamptz(3)
+  readings    Reading[]
+  alerts      Alert[]
 
   @@map("devices")
 }
@@ -38,4 +39,39 @@ model Reading {
   @@unique([deviceId, kind, measuredAt])
   @@index([kind, measuredAt])
   @@map("readings")
+}
+
+/// Acceptable range per sensor kind. A reading outside it opens an alert.
+model Threshold {
+  kind      SensorKind @id
+  min       Float?
+  max       Float?
+  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("thresholds")
+}
+
+enum AlertLevel {
+  below
+  above
+}
+
+/// A period during which a sensor stayed outside its threshold.
+/// At most one open alert per device and kind (partial unique index in the migration).
+model Alert {
+  id        BigInt     @id @default(autoincrement())
+  deviceId  String     @map("device_id")
+  kind      SensorKind
+  level     AlertLevel
+  /// The bound that was crossed.
+  limit     Float      @map("limit_value")
+  /// The reading that opened the alert.
+  value     Float
+  startedAt DateTime   @map("started_at") @db.Timestamptz(3)
+  /// Null while the alert is open.
+  endedAt   DateTime?  @map("ended_at") @db.Timestamptz(3)
+  device    Device     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([startedAt])
+  @@map("alerts")
 }
