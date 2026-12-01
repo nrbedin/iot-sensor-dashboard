@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/coverage
+**/generated
+**/*.tsbuildinfo
+.data
+.git
+.github
+docs
+*.md
+!apps/**/README.md
