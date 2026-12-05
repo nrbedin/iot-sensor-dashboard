@@ -1,4 +1,5 @@
 import type { Reading } from '@iot/shared';
+import type { DoorState } from './commands.js';
 import type { AnalogProfile, DeviceProfile, DoorProfile } from './devices.js';
 import type { Random } from './random.js';
 
@@ -34,6 +35,8 @@ interface DeviceState {
 /** Keeps the state of every simulated device and produces one reading per sensor per tick. */
 export class Simulation {
   private readonly states = new Map<string, DeviceState>();
+  /** Doors held open or closed by a command, instead of moving at random. */
+  private readonly heldDoors = new Map<string, 0 | 1>();
 
   constructor(
     private readonly devices: readonly DeviceProfile[],
@@ -48,6 +51,13 @@ export class Simulation {
     }
   }
 
+  /** Holds a device's door open or closed, or lets it move at random again ("auto"). */
+  setDoor(deviceId: string, state: DoorState): void {
+    if (!this.states.has(deviceId)) throw new Error(`Unknown device: ${deviceId}`);
+    if (state === 'auto') this.heldDoors.delete(deviceId);
+    else this.heldDoors.set(deviceId, state === 'open' ? 1 : 0);
+  }
+
   tick(now: Date): Reading[] {
     const measuredAt = now.toISOString();
     return this.devices.flatMap((device) => {
@@ -60,7 +70,9 @@ export class Simulation {
         this.random,
       );
       state.humidity = nextAnalogValue(state.humidity, device.sensors.humidity, this.random);
-      state.door = nextDoorValue(state.door, device.sensors.door, this.random);
+      // Draw the random value even when held, so a held door does not shift the other sensors.
+      const randomDoor = nextDoorValue(state.door, device.sensors.door, this.random);
+      state.door = this.heldDoors.get(device.deviceId) ?? randomDoor;
 
       const { deviceId } = device;
       return [
