@@ -1,6 +1,6 @@
 {
   "name": "@iot/worker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Simulates fictional IoT devices and publishes their readings over MQTT.",
   "type": "module",
@@ -15,7 +15,7 @@
     "tsx": "^4.23.15"
   },
   "dependencies": {
-    "@iot/shared": "^0.1.0",
+    "@iot/shared": "^0.2.0",
     "mqtt": "^5.17.0",
     "pino": "^10.4.0"
   }

@@ -35,8 +35,8 @@ command: `npm run dev:all` (no Docker) or `docker compose up`.
 
 ## Status
 
-Version **0.1.0**: steps 1 to 7 done, built one per PR. The optional ones are
-left for future versions. See the [CHANGELOG](CHANGELOG.md).
+Version **0.2.0**: all 7 steps done, built one per PR, plus usability
+improvements (light/dark theme, opening a door on demand). See the [CHANGELOG](CHANGELOG.md).
 
 | Step | Content                                                                         | Status |
 | ---- | ------------------------------------------------------------------------------- | ------ |
@@ -47,8 +47,9 @@ left for future versions. See the [CHANGELOG](CHANGELOG.md).
 | 5    | Readings and alerts REST, real-time WebSocket                                   | ✅     |
 | 6    | React dashboard: charts, history and alerts                                     | ✅     |
 | 7    | One command for everything: `npm run dev:all` and CI-tested `docker compose up` | ✅     |
-| 8    | Optional: logs in OpenObserve                                                   | 🔜     |
-| 9    | Optional: Flutter app using the same API                                        | 🔜     |
+
+Planned next steps: centralized logs in OpenObserve and a Flutter app using the
+same API.
 
 ## Architecture
 

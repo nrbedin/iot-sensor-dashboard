@@ -35,8 +35,8 @@ React** com gráficos, histórico e alertas por limite. Tudo sobe com um comando
 
 ## Status
 
-Versão **0.1.0**: etapas 1 a 7 prontas, construídas uma por PR. As opcionais
-ficam para as próximas versões. Veja o [CHANGELOG](CHANGELOG.md).
+Versão **0.2.0**: as 7 etapas prontas, construídas uma por PR, mais ajustes
+de uso (tema claro/escuro, porta aberta sob demanda). Veja o [CHANGELOG](CHANGELOG.md).
 
 | Etapa | Conteúdo                                                                   | Status |
 | ----- | -------------------------------------------------------------------------- | ------ |
@@ -47,8 +47,9 @@ ficam para as próximas versões. Veja o [CHANGELOG](CHANGELOG.md).
 | 5     | REST de leituras e alertas, WebSocket em tempo real                        | ✅     |
 | 6     | Dashboard React: gráficos, histórico e alertas                             | ✅     |
 | 7     | Tudo num comando: `npm run dev:all` e `docker compose up` testado no CI    | ✅     |
-| 8     | Opcional: logs no OpenObserve                                              | 🔜     |
-| 9     | Opcional: app Flutter consumindo a mesma API                               | 🔜     |
+
+Próximos passos planejados: logs centralizados no OpenObserve e um app Flutter
+consumindo a mesma API.
 
 ## Arquitetura
 
