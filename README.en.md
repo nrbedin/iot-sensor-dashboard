@@ -264,6 +264,17 @@ and dashboard), without Docker:
 npm run dev:all   # dashboard at http://localhost:5173 · API at http://localhost:3000/docs
 ```
 
+To see a door alert right away, with the system running, in another terminal:
+
+```bash
+npm run door -- greenhouse-01 open     # door held open: the alert opens
+npm run door -- greenhouse-01 closed   # door held closed: the alert closes
+npm run door -- greenhouse-01 auto     # back to opening and closing at random
+```
+
+The same works for `server-room-01`. The command publishes to
+`simulator/{deviceId}/door`, which the simulator listens to.
+
 Ctrl+C stops everything. Each part also runs on its own: `npm run db`,
 `npm run broker`, `npm run dev -w @iot/api`, `npm run dev -w @iot/worker` and
 `npm run dev -w @iot/dashboard`.

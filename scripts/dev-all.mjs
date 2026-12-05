@@ -31,6 +31,7 @@ function start(name, command, { readyWhen } = {}) {
   child.stdout.on('data', onData);
   child.stderr.on('data', onData);
   child.on('exit', (code) => {
+    ready(); // never leave the startup waiting on a process that is gone
     if (!stopping) {
       process.stdout.write(`${prefix}exited with code ${code}; stopping everything\n`);
       stop(1);
@@ -50,14 +51,16 @@ function stop(code = 0) {
       // Already gone.
     }
   }
-  setTimeout(() => process.exit(code), 3000).unref();
+  setTimeout(() => process.exit(code), 3000);
 }
 
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
 await start('db', 'npm run db', { readyWhen: 'PostgreSQL is up' });
+if (stopping) await new Promise(() => {}); // stop() exits the process
 await start('broker', 'npm run broker', { readyWhen: 'MQTT broker on' });
+if (stopping) await new Promise(() => {});
 start('api', 'npm run dev -w @iot/api');
 start('worker', 'npm run dev -w @iot/worker');
 start('dashboard', 'npm run dev -w @iot/dashboard');

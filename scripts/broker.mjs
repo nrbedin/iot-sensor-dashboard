@@ -14,6 +14,14 @@ const server = createServer(broker.handle);
 broker.on('client', (client) => console.log(`client connected: ${client.id}`));
 broker.on('clientDisconnect', (client) => console.log(`client disconnected: ${client.id}`));
 
+server.once('error', (error) => {
+  console.error(
+    error.code === 'EADDRINUSE'
+      ? `Port ${port} is already in use. Is \`npm run broker\` or \`npm run dev:all\` already running?`
+      : error.message,
+  );
+  process.exit(1);
+});
 server.listen(port, () => console.log(`MQTT broker on mqtt://localhost:${port} (Ctrl+C stops it)`));
 
 const stop = () => {

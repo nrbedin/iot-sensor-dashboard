@@ -263,6 +263,17 @@ dashboard), sem Docker:
 npm run dev:all   # dashboard em http://localhost:5173 · API em http://localhost:3000/docs
 ```
 
+Para ver um alerta de porta na hora, com o sistema rodando, em outro terminal:
+
+```bash
+npm run door -- greenhouse-01 open     # porta presa aberta: o alerta abre
+npm run door -- greenhouse-01 closed   # porta presa fechada: o alerta fecha
+npm run door -- greenhouse-01 auto     # volta a abrir e fechar ao acaso
+```
+
+O mesmo vale para `server-room-01`. O comando publica no tópico
+`simulator/{deviceId}/door`, que o simulador escuta.
+
 Ctrl+C desliga tudo. Cada parte também sobe sozinha: `npm run db`,
 `npm run broker`, `npm run dev -w @iot/api`, `npm run dev -w @iot/worker` e
 `npm run dev -w @iot/dashboard`.
