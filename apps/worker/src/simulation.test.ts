@@ -101,3 +101,45 @@ describe('Simulation', () => {
     }
   });
 });
+
+describe('Simulation.setDoor', () => {
+  const now = new Date('2026-01-01T12:00:00.000Z');
+  const doors = (readings: { deviceId: string; kind: string; value: number }[]) =>
+    readings.filter((r) => r.kind === 'door').map((r) => [r.deviceId, r.value]);
+
+  it('holds a door open or closed until set back to auto', () => {
+    const simulation = new Simulation(DEFAULT_DEVICES, seededRandom(1));
+    simulation.setDoor('greenhouse-01', 'open');
+    for (let i = 0; i < 50; i++) {
+      expect(doors(simulation.tick(now))).toContainEqual(['greenhouse-01', 1]);
+    }
+    simulation.setDoor('greenhouse-01', 'closed');
+    for (let i = 0; i < 50; i++) {
+      expect(doors(simulation.tick(now))).toContainEqual(['greenhouse-01', 0]);
+    }
+  });
+
+  it('goes back to random doors on auto', () => {
+    const simulation = new Simulation(DEFAULT_DEVICES, seededRandom(1));
+    simulation.setDoor('server-room-01', 'open');
+    simulation.setDoor('server-room-01', 'auto');
+    const values = new Set<number>();
+    for (let i = 0; i < 500; i++) {
+      for (const [, value] of doors(simulation.tick(now))) values.add(value as number);
+    }
+    expect(values).toEqual(new Set([0, 1]));
+  });
+
+  it('does not change the other sensors of the run', () => {
+    const plain = new Simulation(DEFAULT_DEVICES, seededRandom(5));
+    const held = new Simulation(DEFAULT_DEVICES, seededRandom(5));
+    held.setDoor('greenhouse-01', 'open');
+    const analog = (s: Simulation) => s.tick(now).filter((r) => r.kind !== 'door');
+    for (let i = 0; i < 20; i++) expect(analog(held)).toEqual(analog(plain));
+  });
+
+  it('rejects unknown devices', () => {
+    const simulation = new Simulation(DEFAULT_DEVICES, seededRandom(1));
+    expect(() => simulation.setDoor('attic-01', 'open')).toThrow('Unknown device');
+  });
+});

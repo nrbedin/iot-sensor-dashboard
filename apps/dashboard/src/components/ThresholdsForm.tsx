@@ -1,20 +1,37 @@
 import type { ThresholdDto } from '@iot/shared';
 import { useState, type FormEvent } from 'react';
 import { useSaveThreshold } from '../api/queries';
+import { describeError } from '../lib/errors';
 import { SENSOR_LABELS } from '../lib/format';
 
 const toInput = (value: number | null) => (value === null ? '' : String(value));
 const fromInput = (value: string) => (value.trim() === '' ? null : Number(value.replace(',', '.')));
 
+/** Checks the fields before calling the API, so mistakes get a message right away. */
+export function validateThreshold(min: number | null, max: number | null): string | null {
+  if ((min !== null && Number.isNaN(min)) || (max !== null && Number.isNaN(max))) {
+    return 'Use apenas números, como 27,5.';
+  }
+  if (min !== null && max !== null && min > max) {
+    return 'O mínimo precisa ser menor ou igual ao máximo.';
+  }
+  return null;
+}
+
 function ThresholdRow({ threshold }: { threshold: ThresholdDto }) {
   const save = useSaveThreshold();
   const [min, setMin] = useState(toInput(threshold.min));
   const [max, setMax] = useState(toInput(threshold.max));
+  const [invalid, setInvalid] = useState<string | null>(null);
   const isDoor = threshold.kind === 'door';
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate({ kind: threshold.kind, min: fromInput(min), max: fromInput(max) });
+    const values = { min: fromInput(min), max: fromInput(max) };
+    const problem = validateThreshold(values.min, values.max);
+    setInvalid(problem);
+    if (problem) return;
+    save.mutate({ kind: threshold.kind, ...values });
   };
 
   return (
@@ -41,12 +58,12 @@ function ThresholdRow({ threshold }: { threshold: ThresholdDto }) {
           </button>
         </>
       )}
-      {save.isError && (
+      {(invalid ?? save.isError) && (
         <p className="form-error" role="alert">
-          {save.error.message}
+          {invalid ?? describeError(save.error)}
         </p>
       )}
-      {save.isSuccess && !save.isPending && (
+      {!invalid && save.isSuccess && !save.isPending && (
         <p className="muted" role="status">
           Salvo.
         </p>

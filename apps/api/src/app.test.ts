@@ -147,6 +147,8 @@ describe('OpenAPI', () => {
     const spec = response.json();
     expect(spec.openapi).toBe('3.1.0');
     expect(spec.info.version).toBe('1.2.3');
+    expect(spec.info.contact).toEqual({ name: 'Naiara Bedin', url: 'https://nrbedin.github.io' });
+    expect(spec.externalDocs.url).toBe('https://github.com/nrbedin/iot-sensor-dashboard');
     expect(spec.components.schemas.ErrorResponse).toBeDefined();
     expect(
       spec.paths['/v1/sensor-kinds'].get.responses['500'].content['application/json'].schema,
@@ -161,5 +163,15 @@ describe('OpenAPI', () => {
     const response = await app.inject({ method: 'GET', url: '/docs/' });
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('text/html');
+  });
+
+  it('keeps the Swagger UI branding and names the page', async () => {
+    app = await buildApp({ logLevel: 'silent' });
+    const html = (await app.inject({ method: 'GET', url: '/docs/' })).body;
+    const initializer = (
+      await app.inject({ method: 'GET', url: '/docs/static/swagger-initializer.js' })
+    ).body;
+    expect(html).toContain('<title>IoT Sensor Dashboard API · Swagger</title>');
+    expect(initializer).not.toContain('Replace the logo');
   });
 });

@@ -166,7 +166,27 @@ describe('ThresholdsForm', () => {
     expect(JSON.parse(String(put.mock.calls[0]?.[0]?.body))).toEqual({ min: null, max: 27.5 });
   });
 
-  it('shows the message the API returns on error', async () => {
+  it('checks min and max before calling the API, in Portuguese', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    renderWithClient(<ThresholdsForm thresholds={[{ kind: 'humidity', min: 30, max: 80 }]} />);
+
+    await userEvent.clear(screen.getByLabelText('Mín.'));
+    await userEvent.type(screen.getByLabelText('Mín.'), '90');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'O mínimo precisa ser menor ou igual ao máximo.',
+    );
+
+    await userEvent.clear(screen.getByLabelText('Mín.'));
+    await userEvent.type(screen.getByLabelText('Mín.'), 'abc');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Use apenas números, como 27,5.');
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('shows API errors in Portuguese', async () => {
     vi.stubGlobal(
       'fetch',
       stubFetch({
@@ -185,7 +205,7 @@ describe('ThresholdsForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'min must be less than or equal to max',
+      'O mínimo precisa ser menor ou igual ao máximo.',
     );
   });
 

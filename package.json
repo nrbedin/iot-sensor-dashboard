@@ -24,7 +24,8 @@
     "db": "node scripts/db.mjs",
     "postinstall": "npm run generate -w @iot/api",
     "broker": "node scripts/broker.mjs",
-    "dev:all": "node scripts/dev-all.mjs"
+    "dev:all": "node scripts/dev-all.mjs",
+    "door": "node scripts/door.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

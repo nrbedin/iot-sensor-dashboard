@@ -11,9 +11,9 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
+import { connect } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import EmbeddedPostgres from 'embedded-postgres';
 
 process.env.PRISMA_HIDE_UPDATE_MESSAGE = '1';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,6 +23,25 @@ const user = 'iot';
 const password = 'iot';
 const database = 'iot';
 const url = `postgresql://${user}:${password}@localhost:${port}/${database}`;
+
+// Fail early and clearly if something already listens on the port (often another dev:all).
+const portInUse = await new Promise((resolve) => {
+  const socket = connect({ port, host: 'localhost' });
+  socket.once('connect', () => {
+    socket.destroy();
+    resolve(true);
+  });
+  socket.once('error', () => resolve(false));
+});
+if (portInUse) {
+  console.error(
+    `Port ${port} is already in use. Is \`npm run db\` or \`npm run dev:all\` already running in another terminal?`,
+  );
+  process.exit(1);
+}
+
+// Imported only now: the package registers exit hooks that print a notice on early exits.
+const { default: EmbeddedPostgres } = await import('embedded-postgres');
 
 if (process.argv[2] === 'reset') {
   rmSync(dataDir, { recursive: true, force: true });

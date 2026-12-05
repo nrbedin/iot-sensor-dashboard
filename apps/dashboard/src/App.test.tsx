@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { FakeWebSocket, renderWithClient, stubFetch } from './test/utils';
@@ -48,10 +48,25 @@ it('loads devices, alerts and thresholds from the API', async () => {
   expect(await screen.findByText('Nenhum alerta aberto')).toBeInTheDocument();
   expect(await screen.findByRole('form', { name: 'Limites de Temperatura' })).toBeInTheDocument();
   expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Conectando…');
+
+  const footer = screen.getByRole('navigation', { name: 'Autora e projeto' });
+  expect(within(footer).getByRole('link', { name: 'Código-fonte' })).toHaveAttribute(
+    'href',
+    'https://github.com/nrbedin/iot-sensor-dashboard',
+  );
+  expect(within(footer).getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+    'href',
+    'https://www.linkedin.com/in/naiara-bedin',
+  );
+  expect(screen.getByText('Naiara Bedin')).toBeInTheDocument();
 });
 
 it('tells the user when the API is unreachable', async () => {
   vi.stubGlobal('fetch', stubFetch({ '/v1/devices': new Response('down', { status: 503 }) }));
   renderWithClient(<App />);
-  expect(await screen.findByText(/Não foi possível falar com a API: HTTP 503/)).toBeInTheDocument();
+  expect(
+    await screen.findByText(
+      'Não foi possível carregar os dispositivos. A API teve um problema. Tente de novo em instantes.',
+    ),
+  ).toBeInTheDocument();
 });
