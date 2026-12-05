@@ -3,10 +3,11 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { FakeWebSocket, renderWithClient, stubFetch } from './test/utils';
+import { FakeMediaQuery, FakeWebSocket, renderWithClient, stubFetch } from './test/utils';
 
 beforeEach(() => {
   vi.stubGlobal('WebSocket', FakeWebSocket);
+  new FakeMediaQuery(false).install();
   vi.stubGlobal(
     'ResizeObserver',
     class {

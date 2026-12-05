@@ -12,7 +12,10 @@ React** com gráficos, histórico e alertas por limite. Tudo sobe com um comando
 > Projeto de portfólio. O cenário (uma estufa e uma sala de servidores) e todos
 > os dados são fictícios e gerados pelo simulador.
 
-![Dashboard com os valores ao vivo, o gráfico de temperatura com os limites e a lista de alertas](docs/dashboard.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png" />
+  <img alt="Dashboard com os valores ao vivo, o gráfico de temperatura com os limites e a lista de alertas" src="docs/dashboard.png" />
+</picture>
 
 ## Destaques
 
@@ -244,7 +247,8 @@ o proxy em desenvolvimento, inclusive do WebSocket, então não precisa de CORS.
   só cor.
 - **Limites**: editáveis na própria tela (`PUT /v1/thresholds/{kind}`); erros da
   API aparecem como vieram.
-- Tema claro e escuro (segue o sistema), layout que cabe no celular.
+- Tema claro e escuro: segue o sistema por padrão, e o seletor **Sistema / Claro / Escuro**
+  no cabeçalho força um deles (a escolha fica salva no navegador). Layout que cabe no celular.
 - Os tipos das respostas vêm do `@iot/shared`, os mesmos que a API usa.
 
 ## Rodando localmente

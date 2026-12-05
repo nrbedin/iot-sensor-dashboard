@@ -10,6 +10,20 @@
       content="Dashboard de sensores IoT simulados: leituras ao vivo via MQTT, gráficos e alertas. Projeto de portfólio de Naiara Bedin."
     />
     <title>IoT Sensor Dashboard</title>
+    <script>
+      // Applies the saved theme before the first paint, so dark mode never flashes white.
+      // Keep in sync with src/lib/theme.ts.
+      (function () {
+        var choice = null;
+        try {
+          choice = localStorage.getItem('iot-dashboard:theme');
+        } catch (e) {}
+        var dark =
+          choice === 'dark' ||
+          (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
