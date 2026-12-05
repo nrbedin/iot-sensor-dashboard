@@ -1,7 +1,7 @@
 {
   "name": "iot-sensor-dashboard",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Simulated IoT sensors over MQTT, a Fastify API and a React dashboard.",
   "license": "MIT",
   "type": "module",
