@@ -10,7 +10,7 @@ export async function registerSwagger(app: FastifyInstance, version: string): Pr
       info: {
         title: 'IoT Sensor Dashboard API',
         description: [
-          'Readings from simulated IoT sensors (a greenhouse and a server room). Portfolio project with fictional data.',
+          'Readings from simulated IoT sensors (a greenhouse and a server room). Portfolio project by Naiara Bedin, with fictional data.',
           '',
           '**Real time:** open a WebSocket at `/v1/stream` to receive JSON messages',
           '`{ "type": "reading" | "alert.opened" | "alert.closed", "data": ... }`,',
@@ -18,6 +18,11 @@ export async function registerSwagger(app: FastifyInstance, version: string): Pr
         ].join('\n'),
         version,
         license: { name: 'MIT', url: 'https://opensource.org/licenses/MIT' },
+        contact: { name: 'Naiara Bedin', url: 'https://nrbedin.github.io' },
+      },
+      externalDocs: {
+        description: 'Source code and README',
+        url: 'https://github.com/nrbedin/iot-sensor-dashboard',
       },
       tags: [
         { name: 'health', description: 'Liveness and readiness probes' },

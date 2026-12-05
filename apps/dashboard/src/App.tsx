@@ -18,6 +18,13 @@ import { TIME_RANGES, type TimeRange } from './lib/ranges';
 import { useStream } from './stream/useStream';
 
 type ChartKind = Exclude<SensorKind, 'door'>;
+
+const AUTHOR_LINKS = [
+  { label: 'Portfólio', href: 'https://nrbedin.github.io' },
+  { label: 'GitHub', href: 'https://github.com/nrbedin' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/naiara-bedin' },
+  { label: 'Código-fonte', href: 'https://github.com/nrbedin/iot-sensor-dashboard' },
+];
 const CHART_KINDS: ChartKind[] = ['temperature', 'humidity'];
 
 /** Re-renders every few seconds so "há 12 s" stays true. */
@@ -145,7 +152,17 @@ export function App() {
       </section>
 
       <footer className="footer muted">
-        Projeto de portfólio · API documentada em <a href="/docs">/docs</a>
+        <p>
+          Projeto de portfólio de <strong>Naiara Bedin</strong>
+        </p>
+        <nav aria-label="Autora e projeto" className="footer__links">
+          {AUTHOR_LINKS.map(({ label, href }) => (
+            <a key={label} href={href} target="_blank" rel="noopener noreferrer">
+              {label}
+            </a>
+          ))}
+          <a href="/docs">API (Swagger)</a>
+        </nav>
       </footer>
     </div>
   );

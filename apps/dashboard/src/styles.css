@@ -366,3 +366,16 @@ td:first-child {
   text-align: center;
   margin-top: 1rem;
 }
+.footer p {
+  margin: 0 0 0.35rem;
+}
+.footer strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+}
