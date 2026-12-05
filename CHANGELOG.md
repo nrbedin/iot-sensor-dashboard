@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Dashboard theme switch (System / Light / Dark) in the header. "System"
+  follows the operating system live; a forced choice is saved in
+  `localStorage` and applied before the first paint, so there is no flash.
+- README screenshot in both themes, matching the reader's GitHub theme.
+- `npm run door -- <device> <open|closed|auto>` to open or close a simulated
+  door on demand.
+- Author credit in the dashboard footer and in the OpenAPI document.
+
+### Fixed
+
+- Swagger UI keeps its own logo and title.
+- Dashboard error messages are in Portuguese.
+
 ## 0.1.0 - 2026-12-01
 
 First release.

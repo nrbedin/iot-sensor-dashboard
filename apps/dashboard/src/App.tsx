@@ -11,6 +11,7 @@ import { AlertsPanel } from './components/AlertsPanel';
 import { DeviceCards } from './components/DeviceCards';
 import { SensorChart } from './components/SensorChart';
 import { StreamBadge } from './components/StreamBadge';
+import { ThemeToggle } from './components/ThemeToggle';
 import { ThresholdsForm } from './components/ThresholdsForm';
 import { describeError } from './lib/errors';
 import { deviceLabel, SENSOR_LABELS } from './lib/format';
@@ -60,7 +61,10 @@ export function App() {
           <h1>IoT Sensor Dashboard</h1>
           <p className="muted">Estufa e sala de servidores simuladas · dados fictícios</p>
         </div>
-        <StreamBadge status={status} />
+        <div className="topbar__actions">
+          <ThemeToggle />
+          <StreamBadge status={status} />
+        </div>
       </header>
 
       {devices.isError && (

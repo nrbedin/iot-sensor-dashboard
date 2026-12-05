@@ -12,7 +12,10 @@ command: `npm run dev:all` (no Docker) or `docker compose up`.
 > Portfolio project. The scenario (a greenhouse and a server room) and all data
 > are fictional and produced by the simulator.
 
-![Dashboard with live values, the temperature chart with its thresholds and the alerts list](docs/dashboard.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png" />
+  <img alt="Dashboard with live values, the temperature chart with its thresholds and the alerts list" src="docs/dashboard.png" />
+</picture>
 
 ## Highlights
 
@@ -243,7 +246,9 @@ proxies it in development, WebSocket included, so no CORS is needed.
   color alone.
 - **Thresholds**: editable on the page (`PUT /v1/thresholds/{kind}`); API
   errors are shown as returned.
-- Light and dark themes (follows the system), layout that fits a phone.
+- Light and dark themes: follows the system by default, and the **Sistema / Claro / Escuro**
+  (System / Light / Dark) switch in the header forces one (the choice is saved in the
+  browser). Layout that fits a phone.
 - Response types come from `@iot/shared`, the same ones the API uses.
 
 The interface is in Brazilian Portuguese.

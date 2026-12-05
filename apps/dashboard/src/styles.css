@@ -1,5 +1,6 @@
 /* Colors follow the data-viz reference palette: series slot 1 (blue), status
-   critical for open alerts, recessive grid and axes. Dark mode has its own steps. */
+   critical for open alerts, recessive grid and axes. Dark mode has its own steps.
+   The theme is "system" by default and can be forced to light or dark in the header. */
 :root {
   color-scheme: light;
   --page: #f9f9f9;
@@ -23,22 +24,21 @@
     sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0b0b0b;
-    --surface-1: #191919;
-    --text-primary: #efefef;
-    --text-secondary: #9c9c9c;
-    --border: rgba(255, 255, 255, 0.1);
-    --grid: #303030;
-    --axis: #474747;
-    --series-1: #338ced;
-    --band: #0e3d7e;
-    --accent: #519ced;
-    --critical-wash: rgba(220, 60, 61, 0.16);
-    --good: #53c556;
-  }
+/* Set on <html> by the inline script in index.html and by the theme toggle. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface-1: #191919;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --border: rgba(255, 255, 255, 0.1);
+  --grid: #303030;
+  --axis: #474747;
+  --series-1: #338ced;
+  --band: #0e3d7e;
+  --accent: #519ced;
+  --critical-wash: rgba(220, 60, 61, 0.16);
+  --good: #53c556;
 }
 
 * {
@@ -93,6 +93,12 @@ a {
   gap: 1rem;
 }
 
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
 .topbar {
   display: flex;
   justify-content: space-between;

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { vi } from 'vitest';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
@@ -51,5 +52,33 @@ export class FakeWebSocket {
 
   close() {
     this.closed = true;
+  }
+}
+
+/** matchMedia double for one query; tests flip `matches` and fire `change` by hand. */
+export class FakeMediaQuery {
+  private listeners = new Set<() => void>();
+  constructor(public matches = false) {}
+
+  addEventListener(_type: 'change', listener: () => void) {
+    this.listeners.add(listener);
+  }
+
+  removeEventListener(_type: 'change', listener: () => void) {
+    this.listeners.delete(listener);
+  }
+
+  get listenerCount() {
+    return this.listeners.size;
+  }
+
+  set(matches: boolean) {
+    this.matches = matches;
+    for (const listener of this.listeners) listener();
+  }
+
+  install() {
+    vi.stubGlobal('matchMedia', () => this);
+    return this;
   }
 }
