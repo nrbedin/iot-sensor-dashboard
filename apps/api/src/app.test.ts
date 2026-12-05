@@ -162,4 +162,14 @@ describe('OpenAPI', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('text/html');
   });
+
+  it('keeps the Swagger UI branding and names the page', async () => {
+    app = await buildApp({ logLevel: 'silent' });
+    const html = (await app.inject({ method: 'GET', url: '/docs/' })).body;
+    const initializer = (
+      await app.inject({ method: 'GET', url: '/docs/static/swagger-initializer.js' })
+    ).body;
+    expect(html).toContain('<title>IoT Sensor Dashboard API · Swagger</title>');
+    expect(initializer).not.toContain('Replace the logo');
+  });
 });

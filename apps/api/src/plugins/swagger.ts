@@ -1,5 +1,5 @@
 import swagger from '@fastify/swagger';
-import swaggerUi from '@fastify/swagger-ui';
+import swaggerUi, { type FastifySwaggerUiOptions } from '@fastify/swagger-ui';
 import type { FastifyInstance } from 'fastify';
 
 /** OpenAPI document at `/docs/json` and Swagger UI at `/docs`. */
@@ -33,5 +33,12 @@ export async function registerSwagger(app: FastifyInstance, version: string): Pr
         typeof json.$id === 'string' ? json.$id : `def-${i}`,
     },
   });
-  await app.register(swaggerUi, { routePrefix: '/docs' });
+  const uiOptions = {
+    routePrefix: '/docs',
+    // null keeps Swagger UI's own logo (the plugin replaces it with Fastify's by default).
+    // The plugin's types do not list null, but its code handles it; a test covers it.
+    logo: null,
+    theme: { title: 'IoT Sensor Dashboard API · Swagger' },
+  };
+  await app.register(swaggerUi, uiOptions as unknown as FastifySwaggerUiOptions);
 }
