@@ -12,6 +12,7 @@ import { DeviceCards } from './components/DeviceCards';
 import { SensorChart } from './components/SensorChart';
 import { StreamBadge } from './components/StreamBadge';
 import { ThresholdsForm } from './components/ThresholdsForm';
+import { describeError } from './lib/errors';
 import { deviceLabel, SENSOR_LABELS } from './lib/format';
 import { TIME_RANGES, type TimeRange } from './lib/ranges';
 import { useStream } from './stream/useStream';
@@ -57,7 +58,7 @@ export function App() {
 
       {devices.isError && (
         <p className="form-error" role="alert">
-          Não foi possível falar com a API: {devices.error.message}
+          Não foi possível carregar os dispositivos. {describeError(devices.error)}
         </p>
       )}
 

@@ -53,5 +53,9 @@ it('loads devices, alerts and thresholds from the API', async () => {
 it('tells the user when the API is unreachable', async () => {
   vi.stubGlobal('fetch', stubFetch({ '/v1/devices': new Response('down', { status: 503 }) }));
   renderWithClient(<App />);
-  expect(await screen.findByText(/Não foi possível falar com a API: HTTP 503/)).toBeInTheDocument();
+  expect(
+    await screen.findByText(
+      'Não foi possível carregar os dispositivos. A API teve um problema. Tente de novo em instantes.',
+    ),
+  ).toBeInTheDocument();
 });
